@@ -1,0 +1,123 @@
+Protocoll version 0.3 - 2002093011
+
+
+
+From client to server
+==========================
+
+* Handshake
+	AC	 		Accept Client? Returns AV and AS from the server
+				and based on the AS-value the CN value is calculated.
+
+	CN<n...n>		Client Number, the physical place of the screen in the
+				monitor-array.
+
+			
+* Goodbye
+	DC<n...n>	 	Disconnect Client, Where <n...n> is the clientnumber 
+				(physical place in the monitor array).
+
+
+From Server to Client
+=========================
+
+* Handshake
+	AV<nnnn>		Version, programversion as <MajorMajorMinorMinor> eg. version 0.03
+				becomes 0003
+
+	AS<n>			Length, size of numberfield 1 to F. This set the
+				length of the numberfileds in the P, T and I commands.
+
+	AR<n...n>		Acceped and Ready, where <n...n> is the client number.
+				Otherwise a D is sent to disconnect the client.
+
+* Pulse
+	CP<n...n>		Where <nnn> is the hexadecimal sequencenumber. 
+				0 to strlength -1. 
+
+* TextText
+	TT<n...n><s...s>	Where <n...n> is the three-letter length of the
+				following string in hex. <s...s> is the accual 
+				text that is to be shown.
+
+* TextMode
+	TM<nnn>			Where <nnn> is the three-letter mode. With
+						n   n   n
+
+						^   ^   ^
+						|   |   |
+						|   |   \---- Textsize: 	0 - text off (no display)
+						|   |				1 - small  ( 4 letters / screen )
+						|   |				2 - normal ( 2 letters / screen )
+						|   |				3 - large  ( 1 letter  / screen )
+						|   |
+                        			|    \------- Movement: 	0 - right to left
+						|				1 - left to right
+						|				2 - down to up
+						|				3 - up to down
+						|				4 - blink
+						|				5 - Flowing blink
+						|				6 - wave (up/down)
+						|
+                        			\------------ F/X:		0 - none
+										1 - rotating x
+										2 - rotating y
+										3 - rotating z
+										4 - fire
+
+
+* Reset
+	MR			Forces a clrscr on the client.
+
+* Die
+	MD			Closes the client.
+
+* Interval
+	CI<n...n>		Where <n...n> is the interval between the pulses, to 
+				allow fractional moves of the letters.
+
+
+
+
+========================================
+
+Order of events:
+	1)	Client connects and sends "AC".
+	2)	If not full the server responds with "AV" and then "AS",
+		else the server responds with "D".
+	3)	Client responds with "CN".
+	4)	If the client-number slot is free the server sends "AR",
+		else the server sends "D".
+	5)	The server sends "TM", "TT", "CI" and "MR".
+	6)	The server sends "CP".
+	7)	The server sleeps for CI secs
+	8)	Repeat 6.
+
+---
+
+For each pulse the client should move each char one char step. Fractional
+movement for a more fluent apperance is optional but recomended. This is
+calculated on the data sent by I.
+
+---
+
+When the server sends a new text it also sets the pulse-sequence number
+to 0 and sends a reset.
+
+---
+
+The textstring always contains 4 extra spaces before and one behind the
+accual data. The textstring (with 5 spaces) can be up to 16^AS -1 chars,
+max 18446744073709551615 chars.
+
+---
+
+The position of the first char in the textstring to display is 
+calculated w/ the following algorith: 	((CN * CPS) + P) % LEN  
+
+	CN 	is the screens position in the monitor-array, set by the client.
+	CPS 	is the # of chars per screen as set by mode.textsize (M<nnN>)
+	P 	is the number sent w/ each pulse from the server (P<nnn>)
+	LEN 	is the length of the string to display.
+
+---
